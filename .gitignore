@@ -1,0 +1,5 @@
+build/
+build-tsan/
+*.log
+.DS_Store
+.legacy
