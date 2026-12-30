@@ -14,16 +14,16 @@ int main() {
     while (std::getline(std::cin, line)) {
         if (line == "quit") break;
 
-        const State before = machine.state();
+        const State before = machine.currentState();
 
         if (line == "sense") {
             const double pressure = pressureDist(rng);
             std::cout << "Pressure: " << pressure << " mTorr" << std::endl;
 
-            if (machine.faultIfOverLimit(pressure)) {
-                std::cout << "Over limit! " << toString(before) << " -> " << toString(machine.state()) << std::endl;
+            if (machine.triggerFaultIfPressureOverLimit(pressure)) {
+                std::cout << "Over limit! " << toString(before) << " -> " << toString(machine.currentState()) << std::endl;
             }
-            continue;;
+            continue;
         }
 
         if (line == "start") {
@@ -37,7 +37,7 @@ int main() {
             continue;
         }
 
-        const State after = machine.state();
+        const State after = machine.currentState();
         const bool changed = after != before;
 
         if (changed) {

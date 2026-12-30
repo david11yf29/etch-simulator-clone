@@ -6,8 +6,8 @@ constexpr double kMaxPressureMTorr = 50.0;
 class EtchMachine {
 public:
     bool handleEvent(Event e);
-    bool faultIfOverLimit(double mTorr);
-    State state() const;
+    bool triggerFaultIfPressureOverLimit(double mTorr);
+    State currentState() const;
 
 private:
     State state_ = State::Idle;

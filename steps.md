@@ -254,7 +254,7 @@ case State::Alarm:
 
 - 建立 `EtchMachine`，用 `private` 成員 `state_` 保存狀態，初始值是 `Idle`。
 - `handleEvent(Event)` 呼叫 `nextState()`：合法就更新狀態並回傳 `true`，不合法就維持原狀並回傳 `false`。
-- `state()` 只提供讀取，宣告成 `const`。
+- `currentState()` 只提供讀取，宣告成 `const`。
 
 ### 3. 這一步能解決什麼問題？
 
@@ -308,11 +308,11 @@ case State::Alarm:
 
 ### 2. 這一步主要做什麼事情？
 
-- 定義上限 `kMaxPressureMTorr = 50.0`，並在 `EtchMachine` 加上 `faultIfOverLimit()`，超標就觸發 `Fault`。
+- 定義上限 `kMaxPressureMTorr = 50.0`，並在 `EtchMachine` 加上 `triggerFaultIfPressureOverLimit()`，超標就觸發 `Fault`。
 - 新增 `sense` 指令，用 0–60 mTorr 的亂數模擬一次量測。
 - 用固定數值測試正常、剛好 50.0 和超標 50.1 三種情況。
 
-第 7b 步起，超標判斷會改由感測器端送出 `Fault`，主程式就不再呼叫 `faultIfOverLimit()`。
+第 7b 步起，超標判斷會改由感測器端送出 `Fault`，主程式就不再呼叫 `triggerFaultIfPressureOverLimit()`。
 
 ### 3. 這一步能解決什麼問題？
 
