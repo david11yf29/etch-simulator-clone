@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_compile_options(-Wall -Wextra)
 
 # 核心邏輯做成 library，主程式和測試共用
-add_library(etch_core src/state_machine.cpp)
+add_library(etch_core src/state_machine.cpp src/etch_machine.cpp)
 target_include_directories(etch_core PUBLIC include)
 
 add_executable(etch_sim src/main.cpp)
@@ -22,7 +22,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(etch_tests tests/state_machine_test.cpp)
+add_executable(etch_tests tests/state_machine_test.cpp tests/etch_machine_test.cpp)
 target_link_libraries(etch_tests PRIVATE etch_core GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(etch_tests)
