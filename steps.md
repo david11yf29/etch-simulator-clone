@@ -110,7 +110,7 @@
 - [o] 第 1 步：跑通骨架 // 建立專案骨架，確認編譯、執行、測試都能跑
 - [o] 第 2 步：補完狀態轉換 // 補齊 Pumping、Processing、Alarm 的轉換規則，不合法的事件一律拒絕
 - [o] 第 3 步：加 `toString(State)` // 把狀態轉成文字，才能印出 `Idle -> Pumping`
-- [o] 第 4 步：加 `EtchMachine` class // 用 class 保存目前狀態，只能透過 `handle()` 改變
+- [o] 第 4 步：加 `EtchMachine` class // 用 class 保存目前狀態，只能透過 `handleEvent()` 改變
 - [o] 第 5 步：加指令迴圈 // 從鍵盤讀取 `start`、`reset`、`quit` 來操作機台
 - [ ] 第 6 步：加感測器檢查 // 用 `sense` 模擬量測壓力，超過 50 mTorr 就進入 Alarm
 - [ ] 第 6b 步：Reset 安全檢查（interlock） // 壓力仍超標時拒絕 reset，維持在 Alarm
@@ -253,7 +253,7 @@ case State::Alarm:
 ### 2. 這一步主要做什麼事情？
 
 - 建立 `EtchMachine`，用 `private` 成員 `state_` 保存狀態，初始值是 `Idle`。
-- `handle(Event)` 呼叫 `nextState()`：合法就更新狀態並回傳 `true`，不合法就維持原狀並回傳 `false`。
+- `handleEvent(Event)` 呼叫 `nextState()`：合法就更新狀態並回傳 `true`，不合法就維持原狀並回傳 `false`。
 - `state()` 只提供讀取，宣告成 `const`。
 
 ### 3. 這一步能解決什麼問題？
@@ -264,7 +264,7 @@ case State::Alarm:
 ### 實作細節
 
 - 保存目前狀態
-- 提供 `bool handle(Event)`
+- 提供 `bool handleEvent(Event)`
  
 **完成標準：** 測試涵蓋初始狀態、合法事件、不合法事件，以及走完一輪回到 `Idle`。
 
@@ -426,7 +426,7 @@ cmake -S . -B build-tsan -DCMAKE_CXX_FLAGS="-fsanitize=thread -g" && cmake --bui
 
 ### 實作細節
 
-鍵盤和感測器都只把 `Event` 放進 queue，由控制 thread 取出並呼叫 `handle()`。
+鍵盤和感測器都只把 `Event` 放進 queue，由控制 thread 取出並呼叫 `handleEvent()`。
  
 | Thread | 工作 |
 |---|---|

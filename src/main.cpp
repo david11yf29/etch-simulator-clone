@@ -14,10 +14,10 @@ int main() {
         const State before = machine.state();
 
         if (line == "start") {
-            machine.handle(Event::Start);
+            machine.handleEvent(Event::Start);
         }
         else if (line == "reset") {
-            machine.handle(Event::Reset);
+            machine.handleEvent(Event::Reset);
         }
         else {
             std::cout << "Unknown command: " << line << std::endl;
