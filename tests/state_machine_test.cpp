@@ -10,3 +10,22 @@ TEST(StateMachine, FaultAlwaysGoesToAlarm) {
         EXPECT_EQ(nextState(s, Event::Fault), State::Alarm);
     }
 }
+
+TEST(StateMachine, PressureReadyMovesPumpingToProcessing) {
+    EXPECT_EQ(nextState(State::Pumping, Event::PressureReady), State::Processing);
+}
+
+TEST(StateMachine, ProcessDoneMovesProcessingToIdle) {
+    EXPECT_EQ(nextState(State::Processing, Event::ProcessDone), State::Idle);
+}
+
+TEST(StateMachine, ResetMovesAlarmToIdle) {
+    EXPECT_EQ(nextState(State::Alarm, Event::Reset), State::Idle);
+}
+
+TEST(StateMachine, InvalidEventsAreRejected) {
+    EXPECT_EQ(nextState(State::Idle, Event::ProcessDone), std::nullopt);
+    EXPECT_EQ(nextState(State::Pumping, Event::Start), std::nullopt);
+    EXPECT_EQ(nextState(State::Processing, Event::Reset), std::nullopt);
+    EXPECT_EQ(nextState(State::Alarm, Event::Start), std::nullopt);
+}

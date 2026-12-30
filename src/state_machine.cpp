@@ -9,7 +9,16 @@ std::optional<State> nextState(State s, Event e) {
             if (e == Event::Start) return State::Pumping;
             break;
 
-        default:
+        case State::Pumping:
+            if (e == Event::PressureReady) return State::Processing;
+            break;
+
+        case State::Processing:
+            if (e == Event::ProcessDone) return State::Idle;
+            break;
+
+        case State::Alarm:
+            if (e == Event::Reset) return State::Idle;
             break;
     }
 
