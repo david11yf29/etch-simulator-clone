@@ -2,9 +2,9 @@
 
 bool EtchMachine::handle(Event e) {
     const auto next = nextState(state_, e);
-    if (!next) return false;
+    if (!next) return false; // 被拒絕：state_ 不變
 
-    state_ = *next;
+    state_ = *next; // 成功：更新 state_
     return true;
 }
 

@@ -4,7 +4,7 @@
 #include "etch_machine.h"
 
 int main() {
-    EtchMachine machine;
+    EtchMachine machine; // State::Idle;
 
     std::cout << "Commands: start, reset, quit\n";
 
