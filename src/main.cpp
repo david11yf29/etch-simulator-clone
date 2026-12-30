@@ -1,5 +1,4 @@
 #include <iostream>
-#include <optional>
 #include <string>
 #include "etch_machine.h"
 
