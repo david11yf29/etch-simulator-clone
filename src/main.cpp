@@ -2,13 +2,14 @@
 #include "state_machine.h"
 
 int main() {
-    const auto next = nextState(State::Idle, Event::Start);
+    const State current = State::Idle;
+    const auto next = nextState(current, Event::Start);
 
-    if (next == State::Pumping) {
-        std::cout << "Idle -> Pumping\n";
-        return 0;
+    if (!next) {
+        std::cout << "Rejected\n";
+        return 1;
     }
 
-    std::cout << "Rejected\n";
-    return 1;
+    std::cout << toString(current) << " -> " << toString(*next) << "\n";
+    return 0;
 }

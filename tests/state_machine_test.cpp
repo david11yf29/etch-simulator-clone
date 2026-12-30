@@ -29,3 +29,10 @@ TEST(StateMachine, InvalidEventsAreRejected) {
     EXPECT_EQ(nextState(State::Processing, Event::Reset), std::nullopt);
     EXPECT_EQ(nextState(State::Alarm, Event::Start), std::nullopt);
 }
+
+TEST(StateMachine, ToStringReturnsStateName) {
+    EXPECT_EQ(toString(State::Idle), "Idle");
+    EXPECT_EQ(toString(State::Pumping), "Pumping");
+    EXPECT_EQ(toString(State::Processing), "Processing");
+    EXPECT_EQ(toString(State::Alarm), "Alarm");
+}

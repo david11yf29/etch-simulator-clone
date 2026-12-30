@@ -24,3 +24,15 @@ std::optional<State> nextState(State s, Event e) {
 
     return std::nullopt;
 }
+
+std::string toString(State s) {
+    switch (s)
+    {
+        case State::Idle: return "Idle";
+        case State::Pumping: return "Pumping";
+        case State::Processing: return "Processing";
+        case State::Alarm: return "Alarm";
+    }
+
+    return "Unknown";
+}
