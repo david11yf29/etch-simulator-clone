@@ -8,6 +8,13 @@ bool EtchMachine::handleEvent(Event e) {
     return true;
 }
 
+bool EtchMachine::faultIfOverLimit(double mTorr) {
+    if (mTorr <= kMaxPressureMTorr) return false;
+
+    handleEvent(Event::Fault);
+    return true;
+}
+
 State EtchMachine::state() const {
     return state_;
 }
