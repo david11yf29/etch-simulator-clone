@@ -53,3 +53,24 @@ TEST(EtchMachine, OverLimitGoesToAlarm) {
     EXPECT_TRUE(machine.triggerFaultIfPressureOverLimit(50.1));
     EXPECT_EQ(machine.currentState(), State::Alarm);
 }
+
+TEST(EtchMachine, PressureOverLimitBoundary) {
+    EXPECT_FALSE(isPressureOverLimit(50.0));
+    EXPECT_TRUE(isPressureOverLimit(50.1));
+}
+
+TEST(EtchMachine, ResetAllowedWhenPressureNormal) {
+    EtchMachine machine;
+    ASSERT_TRUE(machine.handleEvent(Event::Fault));
+
+    EXPECT_TRUE(machine.reset(30.0));
+    EXPECT_EQ(machine.currentState(), State::Idle);
+}
+
+TEST(EtchMachine, ResetRefusedWhenPressureTooHigh) {
+    EtchMachine machine;
+    ASSERT_TRUE(machine.handleEvent(Event::Fault));
+
+    EXPECT_FALSE(machine.reset(50.1));
+    EXPECT_EQ(machine.currentState(), State::Alarm);
+}
