@@ -111,7 +111,7 @@
 - [o] 第 2 步：補完狀態轉換 // 補齊 Pumping、Processing、Alarm 的轉換規則，不合法的事件一律拒絕
 - [o] 第 3 步：加 `toString(State)` // 把狀態轉成文字，才能印出 `Idle -> Pumping`
 - [o] 第 4 步：加 `EtchMachine` class // 用 class 保存目前狀態，只能透過 `handle()` 改變
-- [ ] 第 5 步：加指令迴圈 // 從鍵盤讀取 `start`、`reset`、`quit` 來操作機台
+- [o] 第 5 步：加指令迴圈 // 從鍵盤讀取 `start`、`reset`、`quit` 來操作機台
 - [ ] 第 6 步：加感測器檢查 // 用 `sense` 模擬量測壓力，超過 50 mTorr 就進入 Alarm
 - [ ] 第 6b 步：Reset 安全檢查（interlock） // 壓力仍超標時拒絕 reset，維持在 Alarm
 - [ ] 第 7a 步：感測器 thread // 背景每 500 ms 自動量測壓力，用 mutex 保護共用資料
