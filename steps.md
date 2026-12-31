@@ -338,14 +338,14 @@ case State::Alarm:
 
 ### 2. 這一步主要做什麼事情？
 
-- 把安全判斷寫成獨立函式 `isPressureSafe()`。
+- 把超標判斷寫成獨立函式 `isPressureOverLimit()`。
 - 加上 `EtchMachine::reset(double mTorr)`，先確認壓力安全，才送出 `Reset`。
 - 被拒絕時印出目前壓力，讓操作員知道原因。
 
 ### 3. 這一步能解決什麼問題？
 
 - **危險還在就重新啟動**：壓力恢復到 50 mTorr 以下（含）前，機台會一直停在 `Alarm`。
-- **判斷標準不一致**：觸發警報和允許重置都用同一個 `isPressureSafe()`，不會各寫一套。
+- **判斷標準不一致**：觸發警報和允許重置都用同一個 `isPressureOverLimit()`，不會各寫一套。
 
 ### 實作細節
 
