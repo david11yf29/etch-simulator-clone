@@ -15,7 +15,7 @@ int main() {
     double latestPressure = 0.0;
     std::atomic<bool> stopRequested{ false };
 
-    std::cout << "Commands: start, sense, reset, quit\n";
+    std::cout << "Commands: start, sense, state, reset, quit\n";
 
     std::thread sensorThread([&] {
         std::mt19937 rng{ std::random_device{}() };
@@ -48,6 +48,11 @@ int main() {
 
         if (line == "sense") {
             std::cout << "Pressure: " << latestPressure << " mTorr" << std::endl;
+            continue;
+        }
+
+        if (line == "state") {
+            std::cout << "State: " << toString(before) << std::endl;
             continue;
         }
 

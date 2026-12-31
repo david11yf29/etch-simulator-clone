@@ -114,7 +114,7 @@
 - [o] 第 5 步：加指令迴圈 // 從鍵盤讀取 `start`、`reset`、`quit` 來操作機台
 - [o] 第 6 步：加感測器檢查 // 用 `sense` 模擬量測壓力，超過 50 mTorr 就進入 Alarm
 - [o] 第 6b 步：Reset 安全檢查（interlock） // 壓力仍超標時拒絕 reset，維持在 Alarm
-- [o] 第 7a 步：感測器 thread // 背景每 500 ms 自動量測壓力，用 mutex 保護共用資料
+- [o] 第 7a 步：感測器 thread // 背景每 500 ms 自動量測壓力，用 mutex 保護共用資料；新增 `state` 查看目前狀態
 - [ ] 第 7b 步：改用 event queue // 鍵盤和感測器只送事件，由控制 thread 統一處理並改變狀態
 - [ ] 第 7c 步：安全停機 // 輸入 `quit` 時依序結束所有 thread，不卡住也不崩潰
 - [ ] 第 8a 步：可抽換感測器 // 感測器抽成介面，正式執行用亂數，測試用固定數值
@@ -369,6 +369,7 @@ case State::Alarm:
 
 - 建立感測器 thread，每 500 ms 量測一次並檢查是否超標。
 - 主執行緒繼續讀取鍵盤指令，`sense` 改成顯示最新的壓力值。
+- 新增 `state` 指令，顯示 `EtchMachine` 目前的狀態。
 - 兩個 thread 都會用到壓力值和 `EtchMachine`，所以用同一個 mutex 保護。
 - 開始用 ThreadSanitizer 檢查 race condition。
 
@@ -386,6 +387,9 @@ case State::Alarm:
 1. 用 `std::mutex` 和 `std::lock_guard` 保護共用的壓力值和 `EtchMachine`
 2. 用 `std::atomic<bool>` 通知 thread 結束
 3. 離開 `main` 前一定要 `join()`，否則程式會呼叫 `std::terminate()` 而崩潰
+4. `sense` 和 `state` 都只查看，不會改變狀態，但讀取時一樣要上鎖
+
+進入 `Alarm` 後，壓力仍會每 500 ms 更新，所以 `sense` 的值會變；狀態則維持 `Alarm`，直到 `reset` 成功。
  
 `CMakeLists.txt` 加上（target 名稱依專案調整）：
  
@@ -400,7 +404,7 @@ target_link_libraries(etch_sim PRIVATE Threads::Threads)
 cmake -S . -B build-tsan -DCMAKE_CXX_FLAGS="-fsanitize=thread -g" && cmake --build build-tsan && ./build-tsan/etch_sim
 ```
  
-**完成標準：** 感測器回報時仍可輸入指令，ThreadSanitizer 沒有警告。
+**完成標準：** 感測器回報時仍可輸入指令；進入 `Alarm` 後 `state` 維持不變，直到 `reset` 成功；ThreadSanitizer 沒有警告。
  
 **會學到：** `std::thread`、`std::mutex`、race condition
  
@@ -453,6 +457,7 @@ private:
 - `cv_.wait()` 要帶條件，避免 spurious wakeup
 - 測試程式會用到 thread，它的 target 也要連結 `Threads::Threads`
 - 第 6b 步的檢查需要最新壓力值，想清楚控制 thread 要怎麼安全取得
+- `state` 指令不能再直接讀 `EtchMachine`，改由控制 thread 把最新狀態存進 `std::atomic<State>`，給主執行緒讀取
  
 **完成標準：** `EtchMachine` 不用加鎖；`EventQueue` 有單元測試，包含「關閉後仍能取完剩餘資料」。
  
