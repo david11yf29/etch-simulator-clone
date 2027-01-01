@@ -6,16 +6,53 @@
 #include <string>
 #include <thread>
 #include "etch_machine.h"
+#include "event_queue.h"
 
 constexpr std::chrono::milliseconds kSensorInterval{ 500 };
 
 int main() {
-    std::mutex machineMutex; // 保護 machine、latestPressure 和 std::cout
-    EtchMachine machine; // State::Idle;
-    double latestPressure = 0.0;
+    EventQueue queue;
+    std::atomic<double> latestPressure{ 0.0 };
+    std::atomic<State> latestState{ State::Idle };
     std::atomic<bool> stopRequested{ false };
 
-    std::cout << "Commands: start, sense, state, reset, quit\n";
+    std::mutex coutMutex;
+    auto print = [&coutMutex](const std::string &text) {
+        std::lock_guard<std::mutex> lock(coutMutex);
+        std::cout << text << std::endl;
+    };
+
+    print("Commands: start, sense, state, reset, quit");
+
+    // 唯一能改變機台狀態的 thread
+    std::thread controlThread([&] {
+        EtchMachine machine;
+
+        while (const auto event = queue.pop()) {
+            const State before = machine.currentState();
+            const double pressure = latestPressure;
+
+            if (*event == Event::Reset) machine.reset(pressure);
+            else machine.handleEvent(*event);
+
+            const State after = machine.currentState();
+            latestState = after;
+
+            if (after != before) {
+                print(toString(before) + " -> " + toString(after));
+            }
+            else if (*event == Event::Start) {
+                print("Rejected: start in " + toString(before));
+            }
+            else if (*event == Event::Reset && before == State::Alarm) {
+                print("Interlock: pressure still " + std::to_string(pressure) + " mTorr, reset refused");
+            }
+            else if (*event == Event::Reset) {
+                print("Rejected: reset in " + toString(before));
+            }
+            // 感測器事件沒有改變狀態時不印，否則每 500 ms 洗版一次
+        }
+    });
 
     std::thread sensorThread([&] {
         std::mt19937 rng{ std::random_device{}() };
@@ -23,18 +60,9 @@ int main() {
 
         while (!stopRequested) {
             const double reading = pressureDist(rng);
-            {
-                std::lock_guard<std::mutex> lock(machineMutex);
-                latestPressure = reading;
+            latestPressure = reading; // 先更新壓力，再送事件
+            queue.push(isPressureOverLimit(reading) ? Event::Fault : Event::PressureReady);
 
-                const State before = machine.currentState();
-                machine.triggerFaultIfPressureOverLimit(reading);
-                const State after = machine.currentState();
-
-                if (after != before) {
-                    std::cout << "Over limit! " << reading << " mTorr, " << toString(before) << " -> " << toString(after) << std::endl;
-                }
-            } // 先解鎖再 sleep
             std::this_thread::sleep_for(kSensorInterval);
         }
     });
@@ -43,45 +71,27 @@ int main() {
     while (std::getline(std::cin, line)) {
         if (line == "quit") break;
 
-        std::lock_guard<std::mutex> lock(machineMutex);
-        const State before = machine.currentState();
-
-        if (line == "sense") {
-            std::cout << "Pressure: " << latestPressure << " mTorr" << std::endl;
-            continue;
-        }
-
-        if (line == "state") {
-            std::cout << "State: " << toString(before) << std::endl;
-            continue;
-        }
-
         if (line == "start") {
-            machine.handleEvent(Event::Start);
+            queue.push(Event::Start);
         }
         else if (line == "reset") {
-            machine.reset(latestPressure);
+            queue.push(Event::Reset);
+        }
+        else if (line == "sense") {
+            print("Pressure: " + std::to_string(latestPressure) + " mTorr");
+        }
+        else if (line == "state") {
+            print("State: " + toString(latestState));
         }
         else {
-            std::cout << "Unknown command: " << line << std::endl;
-            continue;
-        }
-
-        const State after = machine.currentState();
-        const bool changed = after != before;
-
-        if (changed) {
-            std::cout << toString(before) << " -> " << toString(after) << std::endl;
-        }
-        else if (line == "reset" && before == State::Alarm) {
-            std::cout << "Interlock: pressure still " << latestPressure << " mTorr, reset refused" << std::endl;
-        }
-        else {
-            std::cout << "Rejected: " << line << " in " << toString(before) << std::endl;
+            print("Unknown command: " + line);
         }
     }
 
+    // 先停產生事件的人，再停處理事件的人
     stopRequested = true;
     sensorThread.join();
+    queue.close();
+    controlThread.join();
     return 0;
 }
