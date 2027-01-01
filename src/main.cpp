@@ -1,5 +1,6 @@
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <iostream>
 #include <mutex>
 #include <random>
@@ -14,7 +15,10 @@ int main() {
     EventQueue queue;
     std::atomic<double> latestPressure{ 0.0 };
     std::atomic<State> latestState{ State::Idle };
-    std::atomic<bool> stopRequested{ false };
+
+    std::mutex stopMutex; // 保護 stopRequested
+    std::condition_variable stopCv;
+    bool stopRequested = false;
 
     std::mutex coutMutex;
     auto print = [&coutMutex](const std::string &text) {
@@ -58,12 +62,17 @@ int main() {
         std::mt19937 rng{ std::random_device{}() };
         std::uniform_real_distribution<double> pressureDist{ 0.0, 60.0 };
 
-        while (!stopRequested) {
+        while (true) {
             const double reading = pressureDist(rng);
             latestPressure = reading; // 先更新壓力，再送事件
             queue.push(isPressureOverLimit(reading) ? Event::Fault : Event::PressureReady);
 
-            std::this_thread::sleep_for(kSensorInterval);
+            std::unique_lock<std::mutex> lock(stopMutex);
+            // 最多等 500 ms；收到停止通知就立刻醒來
+            const bool stopping = stopCv.wait_for(lock, kSensorInterval, [&] {
+                return stopRequested;
+            });
+            if (stopping) break;
         }
     });
 
@@ -71,6 +80,7 @@ int main() {
     while (std::getline(std::cin, line)) {
         if (line == "quit") break;
 
+        // start、reset 只送事件；sense、state 只讀取最新值
         if (line == "start") {
             queue.push(Event::Start);
         }
@@ -89,9 +99,15 @@ int main() {
     }
 
     // 先停產生事件的人，再停處理事件的人
-    stopRequested = true;
+    {
+        std::lock_guard<std::mutex> lock(stopMutex);
+        stopRequested = true;
+    }
+    stopCv.notify_one();
     sensorThread.join();
+
     queue.close();
     controlThread.join();
+
     return 0;
 }

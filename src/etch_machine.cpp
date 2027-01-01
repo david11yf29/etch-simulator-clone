@@ -12,13 +12,6 @@ bool EtchMachine::handleEvent(Event e) {
     return true;
 }
 
-bool EtchMachine::triggerFaultIfPressureOverLimit(double mTorr) {
-    if (!isPressureOverLimit(mTorr)) return false;
-
-    handleEvent(Event::Fault);
-    return true;
-}
-
 bool EtchMachine::reset(double mTorr) {
     if (isPressureOverLimit(mTorr)) return false;
     return handleEvent(Event::Reset);

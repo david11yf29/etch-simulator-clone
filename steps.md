@@ -116,7 +116,7 @@
 - [o] 第 6b 步：Reset 安全檢查（interlock） // 壓力仍超標時拒絕 reset，維持在 Alarm
 - [o] 第 7a 步：感測器 thread // 背景每 500 ms 自動量測壓力，用 mutex 保護共用資料；新增 `state` 查看目前狀態
 - [o] 第 7b 步：改用 event queue // 鍵盤和感測器只送事件，由控制 thread 統一處理並改變狀態
-- [ ] 第 7c 步：安全停機 // 輸入 `quit` 時依序結束所有 thread，不卡住也不崩潰
+- [o] 第 7c 步：安全停機 // 輸入 `quit` 時依序結束所有 thread，不卡住也不崩潰
 - [ ] 第 8a 步：可抽換感測器 // 感測器抽成介面，正式執行用亂數，測試用固定數值
 - [ ] 第 8b 步：寫入檔案的 log // 把時間、thread、狀態、事件寫進檔案，方便追查 Alarm 原因
 - [ ] 第 8c 步：GitHub Actions 自動測試 // 每次 push 自動在 Linux 上編譯、測試並檢查 race condition
@@ -312,7 +312,7 @@ case State::Alarm:
 - 新增 `sense` 指令，用 0–60 mTorr 的亂數模擬一次量測。
 - 用固定數值測試正常、剛好 50.0 和超標 50.1 三種情況。
 
-第 7b 步起，超標判斷會改由感測器端送出 `Fault`，主程式就不再呼叫 `triggerFaultIfPressureOverLimit()`。
+第 7b 步起，超標判斷改由感測器端送出 `Fault`；`triggerFaultIfPressureOverLimit()` 不再使用，7c 後已移除。
 
 ### 3. 這一步能解決什麼問題？
 
